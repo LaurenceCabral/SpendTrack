@@ -1,9 +1,19 @@
 import express from 'express';
+import cors from 'cors';
 import expensesRouter from './routes/expenses.js';
 
 const app = express();
 const port = Number(process.env.PORT || 3001);
+const frontendOrigins = (
+  process.env.FRONTEND_ORIGINS || 'http://localhost:5173,http://127.0.0.1:5173'
+).split(',').map((origin) => origin.trim()).filter(Boolean);
 
+// Allow the frontend to make browser requests from its development server.
+app.use(cors({
+  origin: frontendOrigins,
+  methods: ['GET', 'POST', 'PUT', 'DELETE'],
+  allowedHeaders: ['Content-Type'],
+}));
 app.use(express.json());
 app.use('/api/expenses', expensesRouter);
 
