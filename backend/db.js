@@ -1,24 +1,44 @@
 import { mkdirSync } from 'node:fs';
-import { dirname } from 'node:path';
+import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import Database from 'better-sqlite3';
 
-// Keep the default database beside the backend, regardless of the working directory.
-const databasePath = process.env.DATABASE_PATH
-  || fileURLToPath(new URL('./data/expenses.db', import.meta.url));
+const backendDirectory = dirname(fileURLToPath(import.meta.url));
+const configuredPath = process.env.DATABASE_PATH ?? './data/expenses.db';
 
-mkdirSync(dirname(databasePath), { recursive: true });
+if (configuredPath.trim() === '' || configuredPath === ':memory:') {
+  throw new Error('DATABASE_PATH must point to a persistent database file');
+}
 
-const db = new Database(databasePath);
+// Resolve relative paths from the backend so restarting elsewhere uses the same database.
+const databasePath = resolve(backendDirectory, configuredPath);
 
-db.exec(`
-  CREATE TABLE IF NOT EXISTS expenses (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    amount REAL NOT NULL,
-    description TEXT NOT NULL,
-    category TEXT NOT NULL,
-    date TEXT NOT NULL
-  );
-`);
+const openDatabase = function openDatabase() {
+  try {
+    mkdirSync(dirname(databasePath), { recursive: true });
+
+    // Wait briefly for another connection to release a write lock.
+    return new Database(databasePath, { timeout: 3000 });
+  } catch (error) {
+    throw new Error(`Unable to open database at ${databasePath}: ${error.message}`);
+  }
+};
+
+const db = openDatabase();
+
+try {
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS expenses (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      amount REAL NOT NULL,
+      description TEXT NOT NULL,
+      category TEXT NOT NULL,
+      date TEXT NOT NULL
+    );
+  `);
+} catch (error) {
+  db.close();
+  throw new Error(`Unable to initialize database at ${databasePath}: ${error.message}`);
+}
 
 export default db;

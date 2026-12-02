@@ -1,9 +1,42 @@
 import express from 'express';
+import cors from 'cors';
+import db from './db.js';
 import expensesRouter from './routes/expenses.js';
 
 const app = express();
 const port = Number(process.env.PORT || 3001);
+const host = process.env.HOST || '0.0.0.0';
 
+if (!Number.isInteger(port) || port < 1 || port > 65535) {
+  db.close();
+  throw new Error('PORT must be an integer between 1 and 65535');
+}
+
+const frontendOrigins = (
+  process.env.FRONTEND_ORIGINS ?? 'http://localhost:5173,http://127.0.0.1:5173'
+).split(',').map((origin) => origin.trim()).filter(Boolean);
+
+const isValidOrigin = function isValidOrigin(origin) {
+  try {
+    const url = new URL(origin);
+
+    return ['http:', 'https:'].includes(url.protocol) && url.origin === origin;
+  } catch {
+    return false;
+  }
+};
+
+if (frontendOrigins.length === 0 || !frontendOrigins.every(isValidOrigin)) {
+  db.close();
+  throw new Error('FRONTEND_ORIGINS must contain HTTP or HTTPS origins without paths');
+}
+
+// Allow the frontend to make browser requests from its development server.
+app.use(cors({
+  origin: frontendOrigins,
+  methods: ['GET', 'POST', 'PUT', 'DELETE'],
+  allowedHeaders: ['Content-Type'],
+}));
 app.use(express.json());
 app.use('/api/expenses', expensesRouter);
 
@@ -31,6 +64,39 @@ app.use((error, req, res, next) => {
   res.status(500).json({ error: 'Internal server error' });
 });
 
-app.listen(port, () => {
+const server = app.listen(port, host, () => {
   process.stdout.write(`SpendTrack backend listening on port ${port}\n`);
+});
+
+let shuttingDown = false;
+
+const shutdown = function shutdown() {
+  if (shuttingDown) {
+    return;
+  }
+
+  shuttingDown = true;
+
+  // Give active requests time to finish before closing the database.
+  const timeout = setTimeout(() => {
+    process.stderr.write('Shutdown timed out; closing remaining connections\n');
+    process.exitCode = 1;
+    server.closeAllConnections();
+  }, 10000);
+
+  timeout.unref();
+
+  server.close(() => {
+    clearTimeout(timeout);
+    db.close();
+  });
+};
+
+process.on('SIGINT', shutdown);
+process.on('SIGTERM', shutdown);
+
+server.on('error', (error) => {
+  process.stderr.write(`Unable to start server: ${error.message}\n`);
+  process.exitCode = 1;
+  db.close();
 });
