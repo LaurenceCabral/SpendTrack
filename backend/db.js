@@ -35,6 +35,19 @@ try {
       category TEXT NOT NULL,
       date TEXT NOT NULL
     );
+
+    CREATE TABLE IF NOT EXISTS budgets (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      month TEXT NOT NULL,
+      category TEXT,
+      amount REAL NOT NULL CHECK (amount > 0)
+    );
+
+    CREATE UNIQUE INDEX IF NOT EXISTS budgets_month_category
+      ON budgets (month, category) WHERE category IS NOT NULL;
+
+    CREATE UNIQUE INDEX IF NOT EXISTS budgets_month_overall
+      ON budgets (month) WHERE category IS NULL;
   `);
 } catch (error) {
   db.close();
