@@ -5,6 +5,7 @@ import expensesRouter from './routes/expenses.js';
 import budgetsRouter from './routes/budgets.js';
 import reportsRouter from './routes/reports.js';
 import recurringRouter from './routes/recurring-expenses.js';
+import csvRouter from './routes/expense-csv.js';
 
 const app = express();
 const port = Number(process.env.PORT || 3001);
@@ -40,7 +41,9 @@ app.use(cors({
   methods: ['GET', 'POST', 'PUT', 'DELETE'],
   allowedHeaders: ['Content-Type'],
 }));
+app.use('/api/expenses/import', express.json({ limit: '1mb' }));
 app.use(express.json());
+app.use('/api/expenses', csvRouter);
 app.use('/api/expenses', expensesRouter);
 app.use('/api/budgets', budgetsRouter);
 app.use('/api/reports', reportsRouter);
