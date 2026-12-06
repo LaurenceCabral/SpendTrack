@@ -4,6 +4,7 @@ import db from './db.js';
 import expensesRouter from './routes/expenses.js';
 import budgetsRouter from './routes/budgets.js';
 import reportsRouter from './routes/reports.js';
+import recurringRouter from './routes/recurring-expenses.js';
 
 const app = express();
 const port = Number(process.env.PORT || 3001);
@@ -43,6 +44,7 @@ app.use(express.json());
 app.use('/api/expenses', expensesRouter);
 app.use('/api/budgets', budgetsRouter);
 app.use('/api/reports', reportsRouter);
+app.use('/api/recurring-expenses', recurringRouter);
 
 app.use((req, res) => {
   res.status(404).json({ error: 'Route not found' });

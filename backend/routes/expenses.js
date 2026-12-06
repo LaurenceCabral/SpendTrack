@@ -1,49 +1,8 @@
 import express from 'express';
 import db from '../db.js';
+import { isValidId, validateExpense } from '../validation.js';
 
 const router = express.Router();
-const categories = ['Food', 'Transportation', 'Shopping', 'Bills', 'Other'];
-
-const validateExpense = function validateExpense(body) {
-  if (!body || typeof body !== 'object' || Array.isArray(body)) {
-    return 'Request body must be a JSON object';
-  }
-
-  const {
-    amount, description, category, date,
-  } = body;
-
-  if (typeof amount !== 'number' || !Number.isFinite(amount) || amount <= 0) {
-    return 'Amount must be a positive finite number';
-  }
-
-  if (typeof description !== 'string' || description.trim() === '') {
-    return 'Description must be a nonempty string';
-  }
-
-  if (!categories.includes(category)) {
-    return 'Category must be Food, Transportation, Shopping, Bills, or Other';
-  }
-
-  if (typeof date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
-    return 'Date must be a valid calendar date in YYYY-MM-DD format';
-  }
-
-  // Compare the parsed date to the input because JavaScript can roll invalid days forward.
-  const parsedDate = new Date(`${date}T00:00:00Z`);
-
-  if (date.startsWith('0000') || Number.isNaN(parsedDate.getTime())
-    || parsedDate.toISOString().slice(0, 10) !== date) {
-    return 'Date must be a valid calendar date in YYYY-MM-DD format';
-  }
-
-  return null;
-};
-
-const isValidId = function isValidId(value) {
-  return /^[1-9]\d*$/.test(value) && Number.isSafeInteger(Number(value));
-};
-
 router.get('/', (req, res, next) => {
   try {
     const expenses = db.prepare(`

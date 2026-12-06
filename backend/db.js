@@ -36,6 +36,26 @@ try {
       date TEXT NOT NULL
     );
 
+    PRAGMA foreign_keys = ON;
+
+    CREATE TABLE IF NOT EXISTS recurring_expenses (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      amount REAL NOT NULL,
+      description TEXT NOT NULL,
+      category TEXT NOT NULL,
+      frequency TEXT NOT NULL,
+      startDate TEXT NOT NULL,
+      endDate TEXT,
+      active INTEGER NOT NULL,
+      lastDate TEXT
+    );
+
+    CREATE TABLE IF NOT EXISTS recurring_occurrences (
+      scheduleId INTEGER NOT NULL REFERENCES recurring_expenses(id) ON DELETE CASCADE,
+      date TEXT NOT NULL,
+      PRIMARY KEY (scheduleId, date)
+    );
+
     CREATE TABLE IF NOT EXISTS budgets (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       month TEXT NOT NULL,
