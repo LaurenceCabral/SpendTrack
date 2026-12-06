@@ -96,4 +96,75 @@ router.get('/monthly', (req, res, next) => {
   }
 });
 
+router.get('/yearly', (req, res, next) => {
+  const { year } = req.query;
+  if (typeof year !== 'string' || !/^(?!0000)\d{4}$/.test(year)) {
+    res.status(400).json({ error: 'Year must be four digits between 0001 and 9999' });
+    return;
+  }
+
+  try {
+    const rows = db.prepare(`
+      SELECT substr(date, 1, 7) AS month, category, SUM(amount) AS spent, COUNT(*) AS expenseCount
+      FROM expenses WHERE substr(date, 1, 4) = ? GROUP BY month, category
+    `).all(year);
+    let totalSpent = 0;
+    let expenseCount = 0;
+    for (let index = 0; index < rows.length; index += 1) {
+      totalSpent += rows[index].spent;
+      expenseCount += rows[index].expenseCount;
+    }
+
+    const months = [];
+    for (let monthNumber = 1; monthNumber <= 12; monthNumber += 1) {
+      const month = `${year}-${String(monthNumber).padStart(2, '0')}`;
+      let monthlySpent = 0;
+      let monthlyCount = 0;
+      for (let index = 0; index < rows.length; index += 1) {
+        const row = rows[index];
+        if (row.month === month) {
+          monthlySpent += row.spent;
+          monthlyCount += row.expenseCount;
+        }
+      }
+      months.push({
+        month,
+        totalSpent: roundMoney(monthlySpent),
+        expenseCount: monthlyCount,
+      });
+    }
+
+    const categoryTotals = [];
+    for (let categoryIndex = 0; categoryIndex < categories.length; categoryIndex += 1) {
+      const category = categories[categoryIndex];
+      let categorySpent = 0;
+      let categoryCount = 0;
+      for (let index = 0; index < rows.length; index += 1) {
+        const row = rows[index];
+        if (row.category === category) {
+          categorySpent += row.spent;
+          categoryCount += row.expenseCount;
+        }
+      }
+      categoryTotals.push({
+        category,
+        totalSpent: roundMoney(categorySpent),
+        expenseCount: categoryCount,
+      });
+    }
+    res.status(200).json({
+      report: {
+        year,
+        totalSpent: roundMoney(totalSpent),
+        expenseCount,
+        monthlyAverage: roundMoney(totalSpent / 12),
+        months,
+        categories: categoryTotals,
+      },
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+
 export default router;
