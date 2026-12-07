@@ -19,15 +19,14 @@ export const getLocalDate = function getLocalDate(today = new Date()) {
   return `${year}-${month}-${day}`;
 };
 
-const expensesUrl = import.meta.env.PROD
-  ? '/api/expenses'
-  : 'http://localhost:3001/api/expenses';
+const defaultApiUrl = import.meta.env.PROD ? '/api' : 'http://localhost:3001/api';
+const apiUrl = import.meta.env.VITE_API_URL || defaultApiUrl;
 
-const requestExpenses = async function requestExpenses(options) {
+export const requestApi = async function requestApi(path, options) {
   let response;
 
   try {
-    response = await fetch(expensesUrl, options);
+    response = await fetch(`${apiUrl}${path}`, options);
   } catch (error) {
     if (error.name === 'AbortError') {
       throw error;
@@ -55,16 +54,38 @@ const requestExpenses = async function requestExpenses(options) {
 };
 
 export const getExpenses = async function getExpenses(signal) {
-  const { expenses } = await requestExpenses({ signal });
+  const { expenses } = await requestApi('/expenses', { signal });
   return expenses;
 };
 
 export const createExpense = async function createExpense(values) {
-  const { expense } = await requestExpenses({
+  const { expense } = await requestApi('/expenses', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(values),
   });
 
   return expense;
+};
+
+export const updateExpense = async function updateExpense(id, values) {
+  const { expense } = await requestApi(`/expenses/${id}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(values),
+  });
+
+  return expense;
+};
+
+export const deleteExpense = async function deleteExpense(id) {
+  await requestApi(`/expenses/${id}`, { method: 'DELETE' });
+};
+
+export const sendJson = function sendJson(path, method, values) {
+  return requestApi(path, {
+    method,
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(values),
+  });
 };
