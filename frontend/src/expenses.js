@@ -19,7 +19,8 @@ export const getLocalDate = function getLocalDate(today = new Date()) {
   return `${year}-${month}-${day}`;
 };
 
-const apiUrl = import.meta.env.VITE_API_URL || 'http://localhost:3001/api';
+const defaultApiUrl = import.meta.env.PROD ? '/api' : 'http://localhost:3001/api';
+const apiUrl = import.meta.env.VITE_API_URL || defaultApiUrl;
 
 export const requestApi = async function requestApi(path, options) {
   let response;
