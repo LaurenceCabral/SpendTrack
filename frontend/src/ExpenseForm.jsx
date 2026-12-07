@@ -1,7 +1,14 @@
 import { useState } from 'react';
 import { categories, getLocalDate } from './expenses';
 
-function ExpenseForm({ onSave, onCancel }) {
+function ExpenseForm({ onSave, onCancel, initialExpense = {} }) {
+  const {
+    amount,
+    description: initialDescription,
+    category,
+    date,
+  } = initialExpense;
+
   const [saving, setSaving] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
 
@@ -13,10 +20,10 @@ function ExpenseForm({ onSave, onCancel }) {
     }
 
     const fields = new FormData(event.currentTarget);
-    const amount = Number(fields.get('amount'));
+    const submittedAmount = Number(fields.get('amount'));
     const description = fields.get('description').trim();
 
-    if (!Number.isFinite(amount) || amount <= 0) {
+    if (!Number.isFinite(submittedAmount) || submittedAmount <= 0) {
       setErrorMessage('Enter an amount greater than zero.');
       return;
     }
@@ -31,7 +38,7 @@ function ExpenseForm({ onSave, onCancel }) {
 
     try {
       await onSave({
-        amount,
+        amount: submittedAmount,
         description,
         category: fields.get('category'),
         date: fields.get('date'),
@@ -53,6 +60,7 @@ function ExpenseForm({ onSave, onCancel }) {
           min="0"
           step="any"
           placeholder="0.00"
+          defaultValue={amount}
           required
         />
 
@@ -61,6 +69,7 @@ function ExpenseForm({ onSave, onCancel }) {
           id="expense-description"
           name="description"
           placeholder="Enter description"
+          defaultValue={initialDescription}
           required
         />
 
@@ -68,12 +77,12 @@ function ExpenseForm({ onSave, onCancel }) {
         <select
           id="expense-category"
           name="category"
-          defaultValue="Food"
+          defaultValue={category ?? 'Food'}
           required
         >
-          {categories.map((category) => (
-            <option key={category} value={category}>
-              {category}
+          {categories.map((option) => (
+            <option key={option} value={option}>
+              {option}
             </option>
           ))}
         </select>
@@ -83,7 +92,7 @@ function ExpenseForm({ onSave, onCancel }) {
           id="expense-date"
           name="date"
           type="date"
-          defaultValue={getLocalDate()}
+          defaultValue={date ?? getLocalDate()}
           required
         />
 
