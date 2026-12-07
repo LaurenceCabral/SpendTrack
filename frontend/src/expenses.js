@@ -19,7 +19,9 @@ export const getLocalDate = function getLocalDate(today = new Date()) {
   return `${year}-${month}-${day}`;
 };
 
-const expensesUrl = 'http://localhost:3001/api/expenses';
+const expensesUrl = import.meta.env.PROD
+  ? '/api/expenses'
+  : 'http://localhost:3001/api/expenses';
 
 const requestExpenses = async function requestExpenses(options) {
   let response;
@@ -33,6 +35,7 @@ const requestExpenses = async function requestExpenses(options) {
 
     throw new Error(
       'Could not reach the expense API. Check that the backend is running.',
+      { cause: error },
     );
   }
 

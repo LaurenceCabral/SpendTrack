@@ -1,5 +1,7 @@
 import express from 'express';
 import cors from 'cors';
+import { existsSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import db from './db.js';
 import expensesRouter from './routes/expenses.js';
 import budgetsRouter from './routes/budgets.js';
@@ -9,7 +11,14 @@ import csvRouter from './routes/expense-csv.js';
 
 const app = express();
 const port = Number(process.env.PORT || 3001);
-const host = process.env.HOST || '0.0.0.0';
+const host = process.env.HOST || process.env.IP || '0.0.0.0';
+const frontendDirectory = fileURLToPath(new URL('../frontend/dist/', import.meta.url));
+
+if (process.env.NODE_ENV === 'production'
+  && !existsSync(new URL('../frontend/dist/index.html', import.meta.url))) {
+  db.close();
+  throw new Error('Build the frontend before starting the production server');
+}
 
 if (!Number.isInteger(port) || port < 1 || port > 65535) {
   db.close();
@@ -48,6 +57,10 @@ app.use('/api/expenses', expensesRouter);
 app.use('/api/budgets', budgetsRouter);
 app.use('/api/reports', reportsRouter);
 app.use('/api/recurring-expenses', recurringRouter);
+
+if (process.env.NODE_ENV === 'production') {
+  app.use(express.static(frontendDirectory));
+}
 
 app.use((req, res) => {
   res.status(404).json({ error: 'Route not found' });
